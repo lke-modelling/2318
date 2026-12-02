@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A+B 水槽尾段 3D</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f6,#0f1619);--ink:light-dark(#13242e,#e4ecef);--mute:light-dark(#55656e,#9fb0b8);--line:light-dark(#d6dcdf,#2a383e);--panel:light-dark(#ffffff,#162127);--acc:#e0a020;--scene:light-dark(#e9eef0,#1a252b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1280px;margin:0 auto}
+h1{font-size:clamp(24px,3.4vw,36px);line-height:1.1;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.sub{color:var(--mute);margin:0;font-size:15px}
+.fig{position:relative;height:min(72vh,640px);min-height:380px;background:var(--scene);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:18px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.lab{position:absolute;left:0;top:0;pointer-events:none;font-size:13px;line-height:1.3;white-space:nowrap;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 7px;transform:translate(10px,-50%)}
+.lab::before{content:"";position:absolute;left:-12px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--acc);border:2px solid var(--panel)}
+.labs.off{display:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 0;border-bottom:1px solid var(--line)}
+th{width:7.5em;font-weight:500;color:var(--mute);padding-right:12px}
+h2{font-size:19px;margin:28px 0 4px;font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.fig{height:60vh}.lab{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>A+B 不鏽鋼水槽尾段 3D 模型</h1>
+<p class="sub">2318 西北九 Office Block 花槽邊 · 2m 長尾段連去水位 · 判頭 detail 版：A 由角碼承托，B 平底槽懸空</p>
+
+<div class="fig" id="fig"><div class="load" id="load">載入 3D 模型中…</div><div class="labs" id="labs"></div></div>
+
+<div class="bar">
+<button id="bLift" aria-pressed="false">拿起 A（清潔）</button>
+<button id="bCon" aria-pressed="false">石屎透明</button>
+<button id="bLab" class="on" aria-pressed="true">標註</button>
+<button id="vIso">斜看</button>
+<button id="vSec">剖面</button>
+<button id="vDrain">去水位</button>
+</div>
+<p class="hint">拖動旋轉，滾輪或雙指縮放，右鍵或雙指拖動平移。</p>
+<div class="key"><span><i style="background:#c9cfd3"></i>A 沖孔蓋板</span><span><i style="background:#8fb3ad"></i>B 平底槽</span><span><i style="background:#6d7c84"></i>角碼</span><span><i style="background:#b9b6ae"></i>石屎水槽</span><span><i style="background:#e0a020"></i>791 膠</span><span><i style="background:#3a4a52"></i>錨栓、point drain</span><span><i style="background:#4a90c8"></i>落水示意</span></div>
+
+<div class="grid">
+<div>
+<h2>A：1.5mm 沖孔板</h2>
+<table>
+<tr><th>材料</th><td>S.S（建議 316），1.5mm，Ø15 孔</td></tr>
+<tr><th>尺寸</th><td>闊約 325；每塊 1200 長，尾段為 1200 + 800</td></tr>
+<tr><th>位置</th><td>A 面比花槽頂低 15；A 面至 SFL 485</td></tr>
+<tr><th>承托</th><td>兩邊 25×25 S.S 角碼承托（判頭寫 1.5mm 厚，建議改 3mm）</td></tr>
+<tr><th>角碼固定</th><td>M8 Hilti 膠管螺絲鎖入牆身及花槽壁</td></tr>
+<tr><th>待確認</th><td>A 是否用螺絲鎖在角碼上，或者擱上去加防掉扣、方便清潔</td></tr>
+</table>
+<h2>石屎水槽</h2>
+<table>
+<tr><th>尺寸</th><td>花槽頂至 SFL 500；模型內闊按 325（判頭圖上「425」的意思待確認）</td></tr>
+</table>
+</div>
+<div>
+<h2>B：1.5mm 平底槽</h2>
+<table>
+<tr><th>材料</th><td>S.S（建議 316），1.5mm</td></tr>
+<tr><th>截面</th><td>平底，兩邊向上摺 25；展開約 375</td></tr>
+<tr><th>位置</th><td>B 至 SFL 425，A 與 B 距離約 60（上游端）</td></tr>
+<tr><th>固定</th><td>上摺邊用 M8 Hilti 膠管螺絲鎖入兩邊壁，@600；建議加 EPDM 防水墊片</td></tr>
+<tr><th>收口</th><td>B 與壁之間唧 791（判頭只畫左邊，建議兩邊都唧）</td></tr>
+<tr><th>坡度</th><td>1:100，靠錨栓高度遞減；A 及角碼保持水平</td></tr>
+<tr><th>B 末端</th><td>drain guard 前 500 完結，末端開口，底板向下摺 15 作滴水邊</td></tr>
+<tr><th>去水位</th><td>Drain guard 放石屎槽底，蓋 point drain 接 P.D.，與 B 不連接</td></tr>
+</table>
+</div>
+</div>
+<p class="note">按判頭手繪 detail（2026-12-02）建立的示意模型，不是施工圖。所有尺寸以 SI-A-136、建築師確認及現場量度為準。板厚在模型中略為加粗，方便觀看。</p>
+</div>
+
+<script>
+{
+const SRC=['https://cdn.bootcdn.net/ajax/libs/three.js/r128/three.min.js','https://cdn.staticfile.net/three.js/r128/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];
+const tryLoad=i=>{if(i>=SRC.length){main();return;}const sc=document.createElement('script');sc.src=SRC[i];sc.onload=main;sc.onerror=()=>{sc.remove();tryLoad(i+1);};document.body.appendChild(sc);};
+function Orbit(cam,el){
+ const o={target:new THREE.Vector3()},pts=new Map();let mode=0,last=null;
+ const sph=new THREE.Spherical();
+ const rot=(dx,dy)=>{const off=cam.position.clone().sub(o.target);sph.setFromVector3(off);sph.theta-=dx*0.006;sph.phi=Math.min(Math.PI-0.05,Math.max(0.05,sph.phi-dy*0.006));off.setFromSpherical(sph);cam.position.copy(o.target).add(off);};
+ const zoom=f=>{const off=cam.position.clone().sub(o.target);const r=Math.min(9000,Math.max(150,off.length()*f));off.setLength(r);cam.position.copy(o.target).add(off);};
+ const pan=(dx,dy)=>{const r=cam.position.distanceTo(o.target)*0.0012;const m=cam.matrix.elements;const rx=new THREE.Vector3(m[0],m[1],m[2]),uy=new THREE.Vector3(m[4],m[5],m[6]);const d=rx.multiplyScalar(-dx*r).add(uy.multiplyScalar(dy*r));cam.position.add(d);o.target.add(d);};
+ const mid=()=>{const a=[...pts.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};};
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});mode=pts.size>1?2:(e.button===2||e.shiftKey?1:0);last=pts.size>1?mid():{x:e.clientX,y:e.clientY};});
+ el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(mode===2&&pts.size>1){const m=mid();pan(m.x-last.x,m.y-last.y);if(last.d)zoom(last.d/m.d);last=m;}
+  else if(pts.size===1){const dx=e.clientX-last.x,dy=e.clientY-last.y;mode===1?pan(dx,dy):rot(dx,dy);last={x:e.clientX,y:e.clientY};}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size===1){const a=[...pts.values()][0];last={x:a.x,y:a.y};mode=0;}};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('wheel',e=>{e.preventDefault();zoom(1+Math.sign(e.deltaY)*0.1);},{passive:false});
+ o.update=()=>cam.lookAt(o.target);
+ return o;
+}
+function main(){
+const fig=document.getElementById('fig'),labsEl=document.getElementById('labs'),load=document.getElementById('load');
+if(!window.THREE){load.textContent='3D 程式庫未能載入，請重新整理頁面。';}else{
+load.remove();
+const L=2000,W=325,TB=2,DEP=500,WT=120,SLAB=100,DX=1750,FALL=Math.atan(0.01),UP=25,AT=3,AA=25,AY=-15,BY=-75,HW=400;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+fig.insertBefore(renderer.domElement,labsEl);
+const scene=new THREE.Scene();
+const setBg=()=>{const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';scene.background=new THREE.Color(dark?0x1a252b:0xe9eef0);};
+setBg();
+const cam=new THREE.PerspectiveCamera(35,1,5,20000);
+const ctl=Orbit(cam,renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f92,0.85));
+const dl=new THREE.DirectionalLight(0xffffff,0.75);dl.position.set(-800,1500,1200);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,0.3);dl2.position.set(1500,600,-1500);scene.add(dl2);
+
+const mCon=new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:0.95,transparent:true,opacity:1});
+const mB=new THREE.MeshStandardMaterial({color:0x8fb3ad,metalness:0.35,roughness:0.35,side:THREE.DoubleSide});
+const mDark=new THREE.MeshStandardMaterial({color:0x3a4a52,metalness:0.4,roughness:0.5});
+const mSeal=new THREE.MeshStandardMaterial({color:0xe0a020,roughness:0.6});
+const mPD=new THREE.MeshStandardMaterial({color:0x22303a,roughness:0.8});
+const box=(w,h,d,m,x,y,z,parent)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(parent||scene).add(o);return o;};
+const edge=(mesh,c)=>{const e=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),new THREE.LineBasicMaterial({color:c||0x41525a,transparent:true,opacity:0.55}));mesh.add(e);return e;};
+
+const con=[];
+const zw=W/2+WT/2;
+con.push(box(L,DEP+SLAB+HW,WT,mCon,L/2,(HW-DEP-SLAB)/2,-zw));
+con.push(box(L,DEP+SLAB,WT,mCon,L/2,-(DEP+SLAB)/2,zw));
+const slabShape=new THREE.Shape();slabShape.moveTo(0,-W/2);slabShape.lineTo(L,-W/2);slabShape.lineTo(L,W/2);slabShape.lineTo(0,W/2);slabShape.lineTo(0,-W/2);
+const sh=new THREE.Path();sh.absarc(DX,0,50,0,Math.PI*2,true);slabShape.holes.push(sh);
+const slab=new THREE.Mesh(new THREE.ExtrudeGeometry(slabShape,{depth:SLAB,bevelEnabled:false}),mCon);slab.rotation.x=Math.PI/2;slab.position.y=-DEP;scene.add(slab);con.push(slab);
+con.forEach(c=>edge(c,0x6f6b63));
+const pd=new THREE.Mesh(new THREE.CylinderGeometry(50,50,SLAB+60,32,1,true),mPD);pd.position.set(DX,-DEP-(SLAB+60)/2,0);scene.add(pd);
+const pdB=new THREE.Mesh(new THREE.CylinderGeometry(50,50,4,32),mPD);pdB.position.set(DX,-DEP-SLAB-60,0);scene.add(pdB);
+
+const mAng=new THREE.MeshStandardMaterial({color:0x6d7c84,metalness:0.45,roughness:0.4});
+[-1,1].forEach(s=>{
+ const ah=box(L,AT,AA,mAng,L/2,AY-1.5-AT/2,s*(W/2-AA/2),scene);edge(ah);
+ const av=box(L,AA,AT,mAng,L/2,AY-1.5-AA/2,s*(W/2-AT/2),scene);edge(av);
+ for(const x of [300,900,1500,1900]){const ab=new THREE.Mesh(new THREE.CylinderGeometry(4,4,70,12),mDark);ab.rotation.x=Math.PI/2;ab.position.set(x,AY-1.5-AA/2,s*(W/2+25));scene.add(ab);}
+});
+
+const g=new THREE.Group();g.position.y=BY;g.rotation.z=-FALL;scene.add(g);
+const NB=500,BE=L-NB;
+const bBot=box(BE,TB,W-2*TB,mB,BE/2,TB/2,0,g);edge(bBot);
+const drip=box(TB,15,W-2*TB,mB,BE-TB/2,-7,0,g);edge(drip);
+[-1,1].forEach(s=>{
+ const side=box(BE,UP,TB,mB,BE/2,UP/2,s*(W/2-TB/2),g);edge(side);
+ const seal=new THREE.Mesh(new THREE.CylinderGeometry(4,4,BE,8),mSeal);seal.rotation.z=Math.PI/2;seal.position.set(BE/2,UP,s*(W/2+1));g.add(seal);
+ for(const x of [300,900,1400]){
+  const bolt=new THREE.Mesh(new THREE.CylinderGeometry(4,4,70,12),mDark);bolt.rotation.x=Math.PI/2;bolt.position.set(x,UP/2,s*(W/2+25));g.add(bolt);
+  const wash=new THREE.Mesh(new THREE.CylinderGeometry(11,11,3,20),mSeal);wash.rotation.x=Math.PI/2;wash.position.set(x,UP/2,s*(W/2-TB-2));g.add(wash);
+ }
+});
+const guard=new THREE.Mesh(new THREE.SphereGeometry(65,24,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x7d8b92,metalness:0.4,roughness:0.4,wireframe:true}));
+guard.scale.y=70/65;guard.position.set(DX,-DEP,0);scene.add(guard);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(65,4,8,32),mDark);ring.rotation.x=Math.PI/2;ring.position.set(DX,-DEP+3,0);scene.add(ring);
+const mW=new THREE.MeshStandardMaterial({color:0x4a90c8,transparent:true,opacity:0.35});
+const wTop=BY-BE/100-12,wBot=-DEP+70;
+const fallW=new THREE.Mesh(new THREE.BoxGeometry(8,wTop-wBot,W-80),mW);fallW.position.set(BE+20,(wTop+wBot)/2,0);scene.add(fallW);
+
+const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d');
+cx.fillStyle='#fff';cx.fillRect(0,0,128,128);cx.fillStyle='#000';
+[[0,0],[128,0],[0,128],[128,128],[64,64]].forEach(([x,y])=>{cx.beginPath();cx.arc(x,y,19,0,Math.PI*2);cx.fill();});
+const baseTex=new THREE.CanvasTexture(cv);baseTex.wrapS=baseTex.wrapT=THREE.RepeatWrapping;
+const aG=new THREE.Group();aG.position.y=AY;scene.add(aG);
+[[0,1200],[1200,800]].forEach(([x0,len])=>{
+ const t=baseTex.clone();t.needsUpdate=true;t.repeat.set(len/50,W/50);
+ const m=new THREE.MeshStandardMaterial({color:0xc9cfd3,metalness:0.45,roughness:0.3,alphaMap:t,alphaTest:0.5,side:THREE.DoubleSide});
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(len-4,W-8),m);p.rotation.x=-Math.PI/2;p.position.set(x0+len/2,0,0);aG.add(p);
+ const fr=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(len-4,3,W-8)),new THREE.LineBasicMaterial({color:0x52626a}));fr.position.set(x0+len/2,-1.5,0);aG.add(fr);
+});
+
+const V=(x,y,z,local)=>{const v=new THREE.Vector3(x,y,z);if(local){g.updateMatrixWorld();return local===2?aG.localToWorld(v):g.localToWorld(v);}return v;};
+const labs=[
+ ['A：1.5mm 沖孔板（面低於槽頂 15）',()=>V(500,2,60,2)],
+ ['A 接縫（1200 + 800）',()=>V(1200,2,-120,2)],
+ ['25×25 角碼（建議 3mm）+ M8 膠管螺絲',()=>V(700,AY-20,W/2)],
+ ['B：1.5mm 平底槽，兩邊上摺 25',()=>V(BE-250,5,-60,1)],
+ ['791 膠（兩邊）',()=>V(600,UP,-W/2-2,1)],
+ ['B 錨栓 M8 + EPDM 墊片 @600',()=>V(900,UP/2,W/2,1)],
+ ['A 與 B 距離約 60',()=>V(150,30,0,1)],
+ ['B 坡度 1:100 → 去水位',()=>V(1150,5,40,1)],
+ ['B 末端開口（滴水邊）',()=>V(BE,-10,-80,1)],
+ ['無 B 段 500（A 仍由角碼承托）',()=>V(BE+250,-120,40)],
+ ['Drain guard（石屎槽底）',()=>V(DX+60,-DEP+50,0)],
+ ['Point drain → P.D.',()=>V(DX+50,-DEP-60,0)],
+ ['石屎槽：A 面至 SFL 485，B 至 SFL 425',()=>V(L,-330,-W/2+5)]
+];
+labsEl.innerHTML=labs.map(l=>'<div class="lab"></div>').join('');
+const labNodes=[...labsEl.children];labNodes.forEach((n,i)=>n.textContent=labs[i][0]);
+
+const views={
+ iso:[[2900,520,1100],[1150,-220,0]],
+ sec:[[3300,-170,0],[2000,-250,0]],
+ drain:[[2500,150,800],[1700,-330,0]]
+};
+let anim=null;
+const go=k=>{const [p,t]=views[k];anim={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now()};};
+cam.position.set(...views.iso[0]);ctl.target.set(...views.iso[1]);
+
+let lift=0,liftT=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bLift=document.getElementById('bLift'),bCon=document.getElementById('bCon'),bLab=document.getElementById('bLab');
+const tog=(b,on)=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);};
+bLift.onclick=()=>{liftT=liftT?0:260;tog(bLift,!!liftT);bLift.textContent=liftT?'放回 A':'拿起 A（清潔）';};
+bCon.onclick=()=>{const on=mCon.opacity===1;mCon.opacity=on?0.25:1;mCon.depthWrite=!on;tog(bCon,on);};
+bLab.onclick=()=>{const off=labsEl.classList.toggle('off');tog(bLab,!off);};
+document.getElementById('vIso').onclick=()=>go('iso');
+document.getElementById('vSec').onclick=()=>go('sec');
+document.getElementById('vDrain').onclick=()=>go('drain');
+
+const size=()=>{const w=fig.clientWidth,h=fig.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();};
+const ro=new ResizeObserver(size);ro.observe(fig);size();
+const mo=new MutationObserver(setBg);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+const tick=now=>{
+ if(anim){let k=Math.min(1,(now-anim.s)/(reduce?1:700));k=k<.5?2*k*k:1-(-2*k+2)**2/2;cam.position.lerpVectors(anim.p0,anim.p1,k);ctl.target.lerpVectors(anim.t0,anim.t1,k);if(k>=1)anim=null;}
+ lift+=reduce?(liftT-lift):(liftT-lift)*0.12;aG.position.y=AY+lift;
+ ctl.update();renderer.render(scene,cam);
+ if(!labsEl.classList.contains('off')){
+  const w=fig.clientWidth,h=fig.clientHeight;
+  labs.forEach((l,i)=>{const p=l[1]().project(cam);const n=labNodes[i];
+   if(p.z>1||p.x<-1.1||p.x>1.1||p.y<-1.1||p.y>1.1){n.style.display='none';return;}
+   n.style.display='';n.style.transform='translate('+((p.x+1)/2*w+10)+'px,'+((1-p.y)/2*h)+'px) translateY(-50%)';});
+ }
+ requestAnimationFrame(tick);
+};
+requestAnimationFrame(tick);
+}
+}
+tryLoad(0);
+}
+</script>
+</body>
+</html>
