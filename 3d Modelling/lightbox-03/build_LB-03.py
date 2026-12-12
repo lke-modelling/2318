@@ -1,0 +1,115 @@
+# Light box bay 3 (2150 x 1240) 3D - per LB-01 Rev G settings. X along width, Y towards street (+), Z up. mm.
+import json, sys, os, math, numpy as np, ezdxf
+W, H = 2150.0, 1240.0; NTL, NBL, NL = 20.0, 30.0, 150.0   # notches at LEFT for bay 3
+G = 5.0; T = 5.0
+XV = 0.0; FF = -60.0; X0 = -260.0
+M = []
+BOXF = [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]]
+def box(layer, mat, name, x0, x1, y0, y1, z0, z1):
+    x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))
+    V = [(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0),(x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)]
+    M.append((layer, mat, name, np.array(V, float), np.array(BOXF)))
+def rod(layer, mat, name, A, B, w, h, hint=(0, 1, 0)):
+    A, B = np.asarray(A, float), np.asarray(B, float); d = B - A; d /= np.linalg.norm(d)
+    e1 = np.asarray(hint, float); e1 = e1 - d * (e1 @ d); e1 /= np.linalg.norm(e1); e2 = np.cross(d, e1)
+    c = [(-1,-1),(1,-1),(1,1),(-1,1)]
+    M.append((layer, mat, name, np.array([p + e1*(i*w/2) + e2*(j*h/2) for p in (A, B) for i, j in c]), np.array(BOXF)))
+def cyl(layer, mat, name, A, B, r, n=12):
+    A, B = np.asarray(A, float), np.asarray(B, float); d = B - A; L = np.linalg.norm(d); d /= L
+    e1 = np.cross(d, [0, 0, 1] if abs(d[2]) < 0.9 else [1, 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(d, e1)
+    ring = [r * (math.cos(2*math.pi*k/n) * e1 + math.sin(2*math.pi*k/n) * e2) for k in range(n)]
+    V = [A + q for q in ring] + [B + q for q in ring] + [A, B]; F = []
+    for k in range(n):
+        j = (k + 1) % n; F += [[k, j, n + j], [k, n + j, n + k], [2*n, j, k], [2*n+1, n + k, n + j]]
+    M.append((layer, mat, name, np.array(V), np.array(F)))
+
+EX, ST, LB, FAB = "EXISTING_STEEL", "LIGHTBOX_STEEL", "LIGHTBOX_ALUM_LED", "FABRIC"
+# ---------------- existing steel: B1 top/bottom (200 wide, 100 deep), side columns, BK2/ST2 cleats, B4 brace
+box(EX, "exist", "B1 200x100 top", -100, W + 100, X0, FF, H, H + 100)
+box(EX, "exist", "B1 200x100 bottom", -100, W + 100, X0, FF, -100, 0)
+box(EX, "exist", "C1 column left", -100, 0, X0, FF, -100, H + 100)
+box(EX, "exist", "C1 column right", W, W + 100, X0, FF, -100, H + 100)
+box(EX, "cleat", "BK2/ST2 cleat top-left (notch 150x20)", 0, NL, X0 + 50, FF, H - NTL, H)
+box(EX, "cleat", "BK2/ST2 cleat bottom-left (notch 150x30)", 0, NL, X0 + 50, FF, 0, NBL)
+yb = X0 + 100   # B4 centred on B1
+rod(EX, "brace", "B4 80x80 diagonal brace (existing)", (W - 40, yb, 40), (40, yb, H - 40), 80, 80, hint=(0, 1, 0))
+# ---------------- red A angles (perimeter, corner at FF) + B mid angle
+def A_h(name, xa, xb, zf, inward):     # horizontal run: leg along y on member face z=zf, vertical leg into opening at y FF-5..FF
+    s = 1 if inward > 0 else -1
+    box(ST, "red", name + " leg-y", xa, xb, FF - 50, FF, zf, zf + s * T)
+    box(ST, "red", name + " leg-z", xa, xb, FF - T, FF, zf, zf + s * 50)
+def A_v(name, za, zb, xf, inward):
+    s = 1 if inward > 0 else -1
+    box(ST, "red", name + " leg-y", xf, xf + s * T, FF - 50, FF, za, zb)
+    box(ST, "red", name + " leg-x", xf, xf + s * 50, FF - T, FF, za, zb)
+A_h("A top", NL + G, W - G, H - G, -1); A_h("A top (notch)", G, NL + G, H - NTL - G, -1)
+A_h("A bottom", NL + G, W - G, G, +1); A_h("A bottom (notch)", G, NL + G, NBL + G, +1)
+A_v("A left", NBL + G, H - NTL - G, G, +1); A_v("A right", G, H - G, W - G, -1)
+A_h("B mid angle", G + 50, W - G - 50, H / 2 - 25, +1)
+box(ST, "red", "C 50x6 flat bar (centre)", W / 2 - 25, W / 2 + 25, FF - T - 3 - 6, FF - T - 3, G + 50, H - G - 50)
+# ---------------- M LED backboard + G LED strips
+box(LB, "board", "M 3mm LED backboard", G + 50, W - G - 50, FF - T - 3, FF - T, G + 50, H - G - 50)
+z = 150.0
+while z < H - 100:
+    if abs(z - H / 2) > 60:
+        for (a, b) in [(G + 90, W / 2 - 60), (W / 2 + 60, W - G - 90)]: box(LB, "led", "G LED strip", a, b, FF - T, FF - T + 14, z - 7, z + 7)
+    z += 150
+# ---------------- H doors (3mm, flush with B1 back face), hinges, locks
+for nm, a, b, hx in [("H door A (left hinge)", G + 10, W / 2 - 2.5, G + 10), ("H door B (right hinge)", W / 2 + 2.5, W - G - 10, W - G - 10)]:
+    box(LB, "door", nm, a, b, X0, X0 + 3, 0, H)
+    for zz in (180, H - 180): cyl(LB, "hinge", "J hinge", (hx, X0 - 8, zz - 40), (hx, X0 - 8, zz + 40), 8)
+    lx = b - 40 if hx < W / 2 else a + 40
+    cyl(LB, "hinge", "K lock", (lx, X0 - 15, H / 2), (lx, X0 + 3, H / 2), 12)
+# ---------------- front set N / P / E @300, S rod continuous, fabric
+def positions(L, lo, hi):
+    n = math.ceil((hi - lo) / 300); return [lo + k * (hi - lo) / n for k in range(n + 1)]
+def edge_set(edge, u):
+    # profile in (y, d): d = distance outward from member face (positive into member side)
+    if edge in ("top", "left", "right"):
+        parts = [("N", "green", -60, -10, -5, 0), ("P", "blue", -35, 15, -10, -5), ("P", "blue", 10, 15, -10, 40), ("E", "pin", -4, -1, -30, -10)]
+    else:
+        parts = [("N", "green", -60, -10, -5, 0), ("N", "green", -15, -10, 0, 50), ("P", "blue", -35, 15, 50, 55), ("P", "blue", 10, 15, 50, 105), ("E", "pin", -4, -1, 30, 50)]
+    for tag, mat, y0, y1, d0, d1 in parts:
+        lay = ST if tag != "E" else LB
+        half = 25 if tag != "E" else 3
+        if edge == "top": box(lay, mat, f"{tag} @300", u - half, u + half, y0, y1, H + d0, H + d1)
+        if edge == "bottom": box(lay, mat, f"{tag} @300", u - half, u + half, y0, y1, -d1, -d0)
+        if edge == "left": box(lay, mat, f"{tag} @300", -d1, -d0, y0, y1, u - half, u + half)
+        if edge == "right": box(lay, mat, f"{tag} @300", W + d0, W + d1, y0, y1, u - half, u + half)
+for u in positions(W, G + 50, W - G - 50): edge_set("top", u); edge_set("bottom", u)
+for u in positions(H, G + 50, H - G - 50)[1:-1]: edge_set("left", u); edge_set("right", u)
+ys = -2.5; zt, zb_, xl, xr = H + -37.5, 22.5, -22.5 + 0, W - 0 + 22.5
+zt, zb_, xl, xr = H - 37.5, -22.5, 37.5, W - 37.5      # S loop just inside pins (top/sides) and below bottom member (bottom)
+cyl(LB, "rod", "S 15mm rod top", (xl, ys, zt), (xr, ys, zt), 7.5)
+cyl(LB, "rod", "S 15mm rod bottom", (xl, ys, zb_), (xr, ys, zb_), 7.5)
+cyl(LB, "rod", "S 15mm rod left", (xl, ys, zb_), (xl, ys, zt), 7.5)
+cyl(LB, "rod", "S 15mm rod right", (xr, ys, zb_), (xr, ys, zt), 7.5)
+box(FAB, "fabric", "F 3M fabric", xl, xr, -3, -2, zb_, zt)
+
+# ---------------- export
+# mirror so that, seen from the street (+Y), notches are on the LEFT as in the site PDF
+M = [(l, m_, n, np.column_stack((W - V[:, 0], V[:, 1], V[:, 2])), F[:, ::-1].copy()) for l, m_, n, V, F in M]
+out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+COL = {"exist": (90, 98, 104), "cleat": (70, 76, 82), "brace": (110, 118, 124), "red": (200, 50, 40), "green": (60, 200, 70), "blue": (20, 50, 170),
+       "pin": (220, 60, 220), "rod": (27, 107, 47), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "fabric": (240, 235, 225)}
+doc = ezdxf.new("R2018"); doc.units = ezdxf.units.MM
+for l, c in [(EX, 8), (ST, 1), (LB, 30), (FAB, 9)]: doc.layers.add(l, color=c)
+msp = doc.modelspace()
+for layer, mat, name, V, F in M:
+    m = msp.add_mesh(dxfattribs={"layer": layer, "true_color": ezdxf.colors.rgb2int(COL[mat])})
+    with m.edit_data() as md: md.vertices = [tuple(v) for v in V]; md.faces = [tuple(f) for f in F]
+doc.saveas(os.path.join(out, "LB-03_lightbox_3D.dxf"))
+import trimesh
+sc = trimesh.Scene(); js = {}
+for mat in COL:
+    items = [(l, n, V, F) for l, m_, n, V, F in M if m_ == mat]
+    if not items: continue
+    mm = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for _, _, V, F in items])
+    mm.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(name=mat, baseColorFactor=list(COL[mat]) + [255], doubleSided=True, metallicFactor=0.3, roughnessFactor=0.6))
+    sc.add_geometry(mm, node_name=mat, geom_name=mat)
+    off = 0; vs = []; fs = []
+    for _, _, V, F in items: vs.append(V); fs.append(F + off); off += len(V)
+    js[mat] = {"layer": items[0][0], "v": np.round(np.vstack(vs), 1).ravel().tolist(), "f": np.vstack(fs).ravel().tolist()}
+sc.export(os.path.join(out, "LB-03_lightbox_3D.glb"))
+json.dump(js, open(os.path.join(out, "model.json"), "w"), separators=(",", ":"))
+print({k: len([1 for x in M if x[1] == k]) for k in COL})
