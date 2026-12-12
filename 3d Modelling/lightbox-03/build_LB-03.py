@@ -103,11 +103,14 @@ YF = 16.0                                   # fabric face just in front of P ver
 FW = [(8, YF + 1, -108, -107, "wrap under P leg tip"), (8, 9, -107, -57, "behind P leg"), (-30, 9, -57, -56, "return inside angle")]
 box(FAB, "fabric", "F 3M fabric face", -46, W + 46, YF, YF + 1, -107, H + 47)
 for edge, (ua, ub) in [("bottom", (-46, W + 46)), ("top", (-46, W + 46)), ("left", (-107, H + 47)), ("right", (-107, H + 47))]:
-    for ya, yb, za, zb, nm in FW: ebox(edge, FAB, "fabric", f"F {nm} ({edge})", ya, yb, za, zb, ua, ub)
+    for ya, yb, za, zb, nm in FW:
+        if edge != "bottom" and nm.startswith("return"): ya = -8    # top/sides: N flat bar sits on P, fabric return stops at N
+        ebox(edge, FAB, "fabric", f"F {nm} ({edge})", ya, yb, za, zb, ua, ub)
     us = positions(W, G + 50, W - G - 50) if edge in ("bottom", "top") else positions(H, G + 50, H - G - 50)[1:-1]
     hint = (1, 0, 0) if edge in ("bottom", "top") else (0, 0, 1)
     # strap: fabric end -> round back edge of P -> sideways round the green N piece -> hooks pin E
-    path = [(-30, -58, 0), (-39, -58, 0), (-39, -47, 0), (-22, -46, 34), (-7, -44, 34), (-3, -42, 0)]
+    if edge == "bottom": path = [(-30, -58, 0), (-39, -58, 0), (-39, -47, 0), (-22, -46, 34), (-7, -44, 34), (-3, -42, 0)]
+    else: path = [(-8, -57, 0), (-14, -57, 34), (-39, -57, 34), (-39, -47, 34), (-8, -45, 34), (-3, -40, 0)]
     for u in us:
         for (y0, z0, d0), (y1, z1, d1) in zip(path, path[1:]):
             rod(FAB, "strap", "plastic strap round N to pin E", m_edge(edge, y0, z0, u + d0), m_edge(edge, y1, z1, u + d1), 12, 2, hint)
