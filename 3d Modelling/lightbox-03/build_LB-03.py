@@ -89,20 +89,36 @@ for y0, y1, d0, d1 in PB:
 for y0, y1, d0, d1 in PT:
     box(ST, "blue", "P continuous left", -d1, -d0, y0, y1, G, H - G)
     box(ST, "blue", "P continuous right", W + d0, W + d1, y0, y1, G, H - G)
-ys = -2.5; zt, zb_, xl, xr = H + -37.5, 22.5, -22.5 + 0, W - 0 + 22.5
-zt, zb_, xl, xr = H - 37.5, -22.5, 37.5, W - 37.5      # S loop just inside pins (top/sides) and below bottom member (bottom)
-cyl(LB, "rod", "S 15mm rod top", (xl, ys, zt), (xr, ys, zt), 7.5)
-cyl(LB, "rod", "S 15mm rod bottom", (xl, ys, zb_), (xr, ys, zb_), 7.5)
-cyl(LB, "rod", "S 15mm rod left", (xl, ys, zb_), (xl, ys, zt), 7.5)
-cyl(LB, "rod", "S 15mm rod right", (xr, ys, zb_), (xr, ys, zt), 7.5)
-box(FAB, "fabric", "F 3M fabric", xl, xr, -3, -2, zb_, zt)
+# Rev J: 3M fabric F wraps round P (blue) angle on all 4 edges; hem with S rod sits inside the angle; plastic strap hooks hem to pin E
+# profile drawn for the BOTTOM edge in (y, z); other edges mapped: top z'=H-60-z, left x=60+z, right x=W-60-z
+def m_edge(edge, y, z, u):
+    if edge == "bottom": return (u, y, z)
+    if edge == "top": return (u, y, H - 60 - z)
+    if edge == "left": return (60 + z, y, u)
+    return (W - 60 - z, y, u)
+def ebox(edge, layer, mat, name, ya, yb, za, zb, ua, ub):
+    p = [m_edge(edge, y, z, u) for y in (ya, yb) for z in (za, zb) for u in (ua, ub)]
+    xs, yy, zs = zip(*p); box(layer, mat, name, min(xs), max(xs), min(yy), max(yy), min(zs), max(zs))
+YF = 16.0                                   # fabric face just in front of P vertical leg (y 10..15)
+FW = [(8, YF + 1, -108, -107, "wrap under P leg tip"), (8, 9, -107, -57, "behind P leg"), (-30, 9, -57, -56, "return inside angle")]
+box(FAB, "fabric", "F 3M fabric face", -46, W + 46, YF, YF + 1, -107, H + 47)
+for edge, (ua, ub) in [("bottom", (-46, W + 46)), ("top", (-46, W + 46)), ("left", (-107, H + 47)), ("right", (-107, H + 47))]:
+    for ya, yb, za, zb, nm in FW: ebox(edge, FAB, "fabric", f"F {nm} ({edge})", ya, yb, za, zb, ua, ub)
+    A = m_edge(edge, -30, -64, (ua + 46) if edge in ("bottom", "top") else 0); B = m_edge(edge, -30, -64, (ub - 46) if edge in ("bottom", "top") else H)
+    cyl(FAB, "rod", f"S 15mm rod in fabric hem ({edge})", A, B, 7.5)
+    us = positions(W, G + 50, W - G - 50) if edge in ("bottom", "top") else positions(H, G + 50, H - G - 50)[1:-1]
+    hint = (1, 0, 0) if edge in ("bottom", "top") else (0, 0, 1)
+    path = [(-30, -64), (-39, -57), (-39, -47), (-20, -45), (-3, -42)]
+    for u in us:
+        for (y0, z0), (y1, z1) in zip(path, path[1:]):
+            rod(FAB, "strap", "plastic strap to pin E", m_edge(edge, y0, z0, u), m_edge(edge, y1, z1, u), 12, 2, hint)
 
 # ---------------- export
 # mirror so that, seen from the street (+Y), notches are on the LEFT as in the site PDF
 M = [(l, m_, n, np.column_stack((W - V[:, 0], V[:, 1], V[:, 2])), F[:, ::-1].copy()) for l, m_, n, V, F in M]
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 COL = {"exist": (90, 98, 104), "cleat": (70, 76, 82), "brace": (110, 118, 124), "red": (200, 50, 40), "green": (60, 200, 70), "blue": (20, 50, 170),
-       "pin": (220, 60, 220), "rod": (27, 107, 47), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "fabric": (240, 235, 225)}
+       "pin": (220, 60, 220), "rod": (27, 107, 47), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "fabric": (240, 235, 225), "strap": (255, 215, 0)}
 doc = ezdxf.new("R2018"); doc.units = ezdxf.units.MM
 for l, c in [(EX, 8), (ST, 1), (LB, 30), (FAB, 9)]: doc.layers.add(l, color=c)
 msp = doc.modelspace()
