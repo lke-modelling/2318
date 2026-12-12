@@ -70,6 +70,7 @@ def edge_set(edge, u):
     else:
         parts = [("N", "green", -60, -10, -5, 0), ("N", "green", -15, -10, 0, 50), ("P", "blue", -35, 15, 50, 55), ("P", "blue", 10, 15, 50, 105), ("E", "pin", -4, -1, 30, 50)]
     for tag, mat, y0, y1, d0, d1 in parts:
+        if tag == "P": continue      # Rev H: P runs continuous (drawn below)
         lay = ST if tag != "E" else LB
         half = 25 if tag != "E" else 3
         if edge == "top": box(lay, mat, f"{tag} @300", u - half, u + half, y0, y1, H + d0, H + d1)
@@ -78,6 +79,16 @@ def edge_set(edge, u):
         if edge == "right": box(lay, mat, f"{tag} @300", W + d0, W + d1, y0, y1, u - half, u + half)
 for u in positions(W, G + 50, W - G - 50): edge_set("top", u); edge_set("bottom", u)
 for u in positions(H, G + 50, H - G - 50)[1:-1]: edge_set("left", u); edge_set("right", u)
+# Rev H: P (blue 50x50x5 angle) continuous around the full perimeter
+PT = [(-35, 15, -10, -5), (10, 15, -10, 40)]; PB = [(-35, 15, 50, 55), (10, 15, 50, 105)]
+xa, xb = G, W - G
+for y0, y1, d0, d1 in PT:
+    box(ST, "blue", "P continuous top", xa, xb, y0, y1, H + d0, H + d1)
+for y0, y1, d0, d1 in PB:
+    box(ST, "blue", "P continuous bottom", xa, xb, y0, y1, -d1, -d0)
+for y0, y1, d0, d1 in PT:
+    box(ST, "blue", "P continuous left", -d1, -d0, y0, y1, G, H - G)
+    box(ST, "blue", "P continuous right", W + d0, W + d1, y0, y1, G, H - G)
 ys = -2.5; zt, zb_, xl, xr = H + -37.5, 22.5, -22.5 + 0, W - 0 + 22.5
 zt, zb_, xl, xr = H - 37.5, -22.5, 37.5, W - 37.5      # S loop just inside pins (top/sides) and below bottom member (bottom)
 cyl(LB, "rod", "S 15mm rod top", (xl, ys, zt), (xr, ys, zt), 7.5)
