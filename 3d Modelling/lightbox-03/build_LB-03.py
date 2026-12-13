@@ -64,13 +64,15 @@ A_h("A top", NL + G, W - G, H - G, -1); A_h("A top (notch)", G, NL + G, H - NTL 
 A_h("A bottom", NL + G, W - G, G, +1); A_h("A bottom (notch)", G, NL + G, NBL + G, +1)
 A_v("A left", NBL + G, H - NTL - G, G, +1); A_v("A right", G, H - G, W - G, -1)
 A_h("B mid angle", G + 50, W - G - 50, H / 2 - 25, +1)
-box(ST, "red", "C 50x6 flat bar (centre)", W / 2 - 25, W / 2 + 25, FF - 6, FF, G + 50, H - G - 50)   # in plane of A/B legs, board bears on it
+box(ST, "red", "C 50x6 flat bar (centre)", W / 2 - 25, W / 2 + 25, FF - T - 3 - 6, FF - T - 3, G + 50, H - G - 50)
 # ---------------- M LED backboard + G LED strips
-box(LB, "board", "M 3mm LED backboard (inner/fabric side of red angles)", G + 50, W - G - 50, FF, FF + 3, G + 50, H - G - 50)
+_bp = [(NL + G + T, G + T), (W - G - T, G + T), (W - G - T, H - G - T), (NL + G + T, H - G - T), (NL + G + T, H - NTL - G - T),
+       (G + T, H - NTL - G - T), (G + T, NBL + G + T), (NL + G + T, NBL + G + T)]
+plate_xz(LB, "board", "M 3mm LED backboard (inside red angle L, bearing on angle legs)", _bp, FF - T - 3, FF - T)
 z = 150.0
 while z < H - 100:
     if abs(z - H / 2) > 60:
-        for (a, b) in [(G + 90, W / 2 - 60), (W / 2 + 60, W - G - 90)]: box(LB, "led", "G LED strip", a, b, FF + 3, FF + 17, z - 7, z + 7)
+        for (a, b) in [(G + 90, W / 2 - 60), (W / 2 + 60, W - G - 90)]: box(LB, "led", "G LED strip", a, b, FF - T, FF - T + 14, z - 7, z + 7)
     z += 150
 # ---------------- H doors (3mm, flush with B1 back face), hinges, locks
 for nm, a, b, hx in [("H door A (left hinge)", G + 10, W / 2 - 2.5, G + 10), ("H door B (right hinge)", W / 2 + 2.5, W - G - 10, W - G - 10)]:
