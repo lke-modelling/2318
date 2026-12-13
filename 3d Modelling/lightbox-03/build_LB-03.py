@@ -23,14 +23,32 @@ def cyl(layer, mat, name, A, B, r, n=12):
         j = (k + 1) % n; F += [[k, j, n + j], [k, n + j, n + k], [2*n, j, k], [2*n+1, n + k, n + j]]
     M.append((layer, mat, name, np.array(V), np.array(F)))
 
+
+def earclip(P):
+    idx = list(range(len(P))); tris = []
+    def area(a, b, c): return (P[b][0]-P[a][0])*(P[c][1]-P[a][1]) - (P[b][1]-P[a][1])*(P[c][0]-P[a][0])
+    sgn = 1 if sum(P[i][0]*P[(i+1)%len(P)][1]-P[(i+1)%len(P)][0]*P[i][1] for i in range(len(P))) > 0 else -1
+    while len(idx) > 3:
+        for k in range(len(idx)):
+            a, b, c = idx[k-1], idx[k], idx[(k+1)%len(idx)]
+            if area(a, b, c) * sgn <= 1e-9: continue
+            if any(area(a, b, p)*sgn >= 0 and area(b, c, p)*sgn >= 0 and area(c, a, p)*sgn >= 0 for p in idx if p not in (a, b, c)): continue
+            tris.append((a, b, c)); idx.pop(k); break
+    tris.append(tuple(idx)); return tris
+def plate_xz(layer, mat, name, pts, y0, y1):    # flat plate: outline in (x, z), thickness along y
+    n = len(pts); V = [(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts]; F = []
+    for a, b, c in earclip(pts): F += [[a, c, b], [n + a, n + b, n + c]]
+    for i in range(n):
+        j = (i + 1) % n; F += [[i, j, n + j], [i, n + j, n + i]]
+    M.append((layer, mat, name, np.array(V, float), np.array(F)))
 EX, ST, LB, FAB = "EXISTING_STEEL", "LIGHTBOX_STEEL", "LIGHTBOX_ALUM_LED", "FABRIC"
 # ---------------- existing steel: B1 top/bottom (200 wide, 100 deep), side columns, BK2/ST2 cleats, B4 brace
 box(EX, "exist", "B1 200x100 top", -100, W + 100, X0, FF, H, H + 100)
 box(EX, "exist", "B1 200x100 bottom", -100, W + 100, X0, FF, -100, 0)
 box(EX, "exist", "C1 column left", -100, 0, X0, FF, -100, H + 100)
 box(EX, "exist", "C1 column right", W, W + 100, X0, FF, -100, H + 100)
-box(EX, "cleat", "BK2/ST2 cleat top-left (notch 150x20)", 0, NL, X0 + 50, FF, H - NTL, H)
-box(EX, "cleat", "BK2/ST2 cleat bottom-left (notch 150x30)", 0, NL, X0 + 50, FF, 0, NBL)
+box(EX, "cleat", "BK2/ST2 cleat top-left (notch 150x20)", 0, NL, X0, FF, H - NTL, H)          # 掌板 covers full B1 width to its edges
+box(EX, "cleat", "BK2/ST2 cleat bottom-left (notch 150x30)", 0, NL, X0, FF, 0, NBL)
 yb = X0 + 100   # B4 centred on B1
 rod(EX, "brace", "B4 80x80 diagonal brace (existing)", (W - 40, yb, 40), (40, yb, H - 40), 80, 80, hint=(0, 1, 0))
 # ---------------- red A angles (perimeter, corner at FF) + B mid angle
@@ -56,7 +74,11 @@ while z < H - 100:
     z += 150
 # ---------------- H doors (3mm, flush with B1 back face), hinges, locks
 for nm, a, b, hx in [("H door A (left hinge)", G + 10, W / 2 - 2.5, G + 10), ("H door B (right hinge)", W / 2 + 2.5, W - G - 10, W - G - 10)]:
-    box(LB, "door", nm, a, b, X0, X0 + 3, 0, H)
+    if a < NL:   # door A cut at both corners to clear the 掌板 (150x20 top / 150x30 bottom, +5 clearance)
+        CX, CT, CB = NL + 5, NTL + 5, NBL + 5
+        plate_xz(LB, "door", nm + " (corners cut for 掌板)", [(a, CB), (CX, CB), (CX, 0), (b, 0), (b, H), (CX, H), (CX, H - CT), (a, H - CT)], X0, X0 + 3)
+    else:
+        box(LB, "door", nm, a, b, X0, X0 + 3, 0, H)
     for zz in (180, H - 180): cyl(LB, "hinge", "J hinge", (hx, X0 - 8, zz - 40), (hx, X0 - 8, zz + 40), 8)
     lx = b - 40 if hx < W / 2 else a + 40
     cyl(LB, "hinge", "K lock", (lx, X0 - 15, H / 2), (lx, X0 + 3, H / 2), 12)
