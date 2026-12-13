@@ -121,14 +121,32 @@ cyl(LB, "rod", "S 15mm rod bottom", (xl, ys, zb_), (xr, ys, zb_), 7.5)
 cyl(LB, "rod", "S 15mm rod left", (xl, ys, zb_), (xl, ys, zt), 7.5)
 cyl(LB, "rod", "S 15mm rod right", (xr, ys, zb_), (xr, ys, zt), 7.5)
 
+# ---------------- existing aluminium ad frame AL02 (posts) / AL03 (rails) around the bay - for relationship only
+# per Panel 1 model: frame box N -425..75 (500 deep), fabric at N 60; steel C1 plane SP=-175 -> here y = N + 15 (B1 centre -160)
+AL = "ALUM_CLADDING"; AY0, AY1 = -410.0, 90.0; TS = 3.0
+def skin_box(name, x0, x1, y0, y1, z0, z1):
+    box(AL, "alum", name + " face", x0, x1, y1 - TS, y1, z0, z1)
+    box(AL, "alum", name + " back", x0, x1, y0, y0 + TS, z0, z1)
+    if z1 - z0 < x1 - x0:   # horizontal rail: top & bottom skins
+        box(AL, "alum", name + " bottom", x0, x1, y0, y1, z0, z0 + TS); box(AL, "alum", name + " top", x0, x1, y0, y1, z1 - TS, z1)
+    else:
+        box(AL, "alum", name + " side L", x0, x0 + TS, y0, y1, z0, z1); box(AL, "alum", name + " side R", x1 - TS, x1, y0, y1, z0, z1)
+EXT = 500.0
+skin_box("AL02 post left", -102.5, 2.5, AY0, AY1, -102.5 - EXT, H + 102.5 + EXT)
+skin_box("AL02 post right", W - 2.5, W + 102.5, AY0, AY1, -102.5 - EXT, H + 102.5 + EXT)
+for nm, za, zb in [("AL03 rail bottom", -102.5, 2.5), ("AL03 rail top", H - 2.5, H + 102.5)]:
+    skin_box(nm, 2.5, W - 2.5, AY0, AY1, za, zb)
+    skin_box(nm + " (next bay L)", -102.5 - EXT, -102.5, AY0, AY1, za, zb)
+    skin_box(nm + " (next bay R)", W + 102.5, W + 102.5 + EXT, AY0, AY1, za, zb)
+
 # ---------------- export
 # mirror so that, seen from the street (+Y), notches are on the LEFT as in the site PDF
 M = [(l, m_, n, np.column_stack((W - V[:, 0], V[:, 1], V[:, 2])), F[:, ::-1].copy()) for l, m_, n, V, F in M]
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 COL = {"exist": (90, 98, 104), "cleat": (70, 76, 82), "brace": (110, 118, 124), "red": (200, 50, 40), "green": (60, 200, 70), "blue": (20, 50, 170),
-       "pin": (220, 60, 220), "rod": (27, 107, 47), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "fabric": (240, 235, 225), "strap": (255, 215, 0)}
+       "pin": (220, 60, 220), "rod": (27, 107, 47), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "fabric": (240, 235, 225), "strap": (255, 215, 0), "alum": (75, 78, 82)}
 doc = ezdxf.new("R2018"); doc.units = ezdxf.units.MM
-for l, c in [(EX, 8), (ST, 1), (LB, 30), (FAB, 9)]: doc.layers.add(l, color=c)
+for l, c in [(EX, 8), (ST, 1), (LB, 30), (FAB, 9), ("ALUM_CLADDING", 33)]: doc.layers.add(l, color=c)
 msp = doc.modelspace()
 for layer, mat, name, V, F in M:
     m = msp.add_mesh(dxfattribs={"layer": layer, "true_color": ezdxf.colors.rgb2int(COL[mat])})
