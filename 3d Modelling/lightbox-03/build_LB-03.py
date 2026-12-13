@@ -50,7 +50,9 @@ box(EX, "exist", "C1 column right", W, W + 100, X0, FF, -100, H + 100)
 box(EX, "cleat", "BK2/ST2 cleat top-left (notch 150x20)", 0, NL, X0, FF, H - NTL, H)          # 掌板 covers full B1 width to its edges
 box(EX, "cleat", "BK2/ST2 cleat bottom-left (notch 150x30)", 0, NL, X0, FF, 0, NBL)
 yb = X0 + 100   # B4 centred on B1
-rod(EX, "brace", "B4 80x80 diagonal brace (existing)", (W - 40, yb, 40), (40, yb, H - 40), 80, 80, hint=(0, 1, 0))
+# B4 80x80 runs between the two vertical posts (welded to C1 faces both ends); from back: top-left -> bottom-right
+_bA, _bB = np.array([0.0, yb, 80.0]), np.array([W, yb, H - 50.0])
+rod(EX, "brace", "B4 80x80 diagonal brace, welded to posts both ends", _bA, _bB, 80, 80, hint=(0, 1, 0))
 # ---------------- red A angles (perimeter, corner at FF) + B mid angle
 def A_h(name, xa, xb, zf, inward):     # horizontal run: leg along y on member face z=zf, vertical leg into opening at y FF-5..FF
     s = 1 if inward > 0 else -1
@@ -64,11 +66,31 @@ A_h("A top", NL + G, W - G, H - G, -1); A_h("A top (notch)", G, NL + G, H - NTL 
 A_h("A bottom", NL + G, W - G, G, +1); A_h("A bottom (notch)", G, NL + G, NBL + G, +1)
 A_v("A left", NBL + G, H - NTL - G, G, +1); A_v("A right", G, H - G, W - G, -1)
 A_h("B mid angle", G + 50, W - G - 50, H / 2 - 25, +1)
-box(ST, "red", "C 50x6 flat bar (centre)", W / 2 - 25, W / 2 + 25, FF - T - 3 - 6, FF - T - 3, G + 50, H - G - 50)
+box(ST, "red", "C 50x6 flat bar (centre)", W / 2 - 25, W / 2 + 25, FF - T - 3 - 6, FF - T - 3, G + 5, H - G - 5)   # boards A-D bear 20 each side, 10 gap
 # ---------------- M LED backboard + G LED strips
 _bp = [(NL + G + T, G + T), (W - G - T, G + T), (W - G - T, H - G - T), (NL + G + T, H - G - T), (NL + G + T, H - NTL - G - T),
        (G + T, H - NTL - G - T), (G + T, NBL + G + T), (NL + G + T, NBL + G + T)]
-plate_xz(LB, "board", "M 3mm LED backboard (inside red angle L, bearing on angle legs)", _bp, FF - T - 3, FF - T)
+# M LED board in 4 pieces A/B/C/D (as seen from back), screwed to red angles; at centre flat bar C & mid angle B: 10 gap, 20 bearing each side
+from shapely.geometry import Polygon, box as sbox
+_full = Polygon(_bp); XM, ZM = W / 2, H / 2
+_quads = {"A": (XM + 5, 0, W, ZM - 5), "B": (0, 0, XM - 5, ZM - 5), "C": (XM + 5, ZM + 5, W, H), "D": (0, ZM + 5, XM - 5, H)}
+_screws = []
+for q, (x0, z0, x1, z1) in _quads.items():
+    pg = _full.intersection(sbox(x0, z0, x1, z1)).simplify(0.01)
+    pts = list(pg.exterior.coords)[:-1]
+    plate_xz(LB, "board", f"M LED board {q} (3mm, screwed to red angles)", pts, FF - T - 3, FF - T)
+    # screws @~300 around the edge, 20 in from outer edges (on A legs), 10 in from centre edges (20 bearing)
+    bx0, bz0, bx1, bz1 = pg.bounds
+    for (ua, ub, fixed, axis) in [(bx0, bx1, bz0, "x"), (bx0, bx1, bz1, "x"), (bz0, bz1, bx0, "z"), (bz0, bz1, bx1, "z")]:
+        n = max(2, math.ceil((ub - ua - 60) / 300) + 1)
+        for k in range(n):
+            u = ua + 30 + k * (ub - ua - 60) / (n - 1)
+            centre_edge = (axis == "x" and abs(fixed - ZM) < 10) or (axis == "z" and abs(fixed - XM) < 10)
+            inset = 10 if centre_edge else 20
+            if axis == "x": px, pz = u, fixed + (inset if fixed == bz0 else -inset)
+            else: px, pz = fixed + (inset if fixed == bx0 else -inset), u
+            if pg.buffer(-5).contains(Polygon([(px-1,pz-1),(px+1,pz-1),(px+1,pz+1),(px-1,pz+1)])): _screws.append((px, pz))
+for px, pz in _screws: cyl(LB, "hinge", "screw to red angle", (px, FF - T - 3 - 2, pz), (px, FF - T - 3, pz), 4, 8)
 z = 150.0
 while z < H - 100:
     if abs(z - H / 2) > 60:
