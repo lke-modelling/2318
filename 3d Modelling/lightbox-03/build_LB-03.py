@@ -69,15 +69,17 @@ A_v("angle left", NBL, H - NTL, 0, +1); A_v("angle right", 0, H, W, -1)
 A_v("angle notch step top", H - NTL, H, NL, +1); A_v("angle notch step bottom", 0, NBL, NL, +1)
 # 50x50x5 GMS T sections (vertical at centre, horizontal at mid-height): flange flush with angle front leg, stem pointing back
 XM, ZM = W / 2, H / 2
-box(ST, "red", "T 50x50x5 vertical flange", XM - 25, XM + 25, FF - T, FF, T, H - T)
-box(ST, "red", "T 50x50x5 vertical stem", XM - 2.5, XM + 2.5, FF - 50, FF - T, T, H - T)
-box(ST, "red", "T 50x50x5 horizontal flange", T, W - T, FF - T, FF, ZM - 25, ZM + 25)
-box(ST, "red", "T 50x50x5 horizontal stem", T, W - T, FF - 50, FF - T, ZM - 2.5, ZM + 2.5)
+# factory rev (灯箱5): centre vertical = 50x5 GMS flat (no stem); mid horizontal stays 50x50x5 T section
+box(ST, "red", "50x5 GMS flat vertical (centre)", XM - 25, XM + 25, FF - T, FF, T, H - T)
+box(ST, "red", "T 50x50x5 horizontal flange", T, XM - 25, FF - T, FF, ZM - 25, ZM + 25)
+box(ST, "red", "T 50x50x5 horizontal flange", XM + 25, W - T, FF - T, FF, ZM - 25, ZM + 25)
+box(ST, "red", "T 50x50x5 horizontal stem", T, XM - 5, FF - 50, FF - T, ZM - 2.5, ZM + 2.5)
+box(ST, "red", "T 50x50x5 horizontal stem", XM + 5, W - T, FF - 50, FF - T, ZM - 2.5, ZM + 2.5)
 # 3mm alum plate in 4 pieces, behind angle legs / T flanges, butting the T stems; M5 GMS bolt & nut
 _bp = [(NL + T, T), (W - T, T), (W - T, H - T), (NL + T, H - T), (NL + T, H - NTL - T), (T, H - NTL - T), (T, NBL + T), (NL + T, NBL + T)]
 from shapely.geometry import Polygon, box as sbox
 _full = Polygon(_bp)
-_quads = {"A": (XM + 2.5, 0, W, ZM - 2.5), "B": (0, 0, XM - 2.5, ZM - 2.5), "C": (XM + 2.5, ZM + 2.5, W, H), "D": (0, ZM + 2.5, XM - 2.5, H)}
+_quads = {"A": (XM + 5, 0, W, ZM - 2.5), "B": (0, 0, XM - 5, ZM - 2.5), "C": (XM + 5, ZM + 2.5, W, H), "D": (0, ZM + 2.5, XM - 5, H)}
 _bolts = []
 for q, (x0, z0, x1, z1) in _quads.items():
     pg = _full.intersection(sbox(x0, z0, x1, z1)).simplify(0.01)
@@ -88,7 +90,7 @@ for q, (x0, z0, x1, z1) in _quads.items():
         n = max(2, math.ceil((ub - ua - 60) / 300) + 1)
         for k in range(n):
             u = ua + 30 + k * (ub - ua - 60) / (n - 1)
-            inset = 12.5 if centre else 20
+            inset = (12.5 if axis == "x" else 10) if centre else 20
             if axis == "x": px, pz = u, fixed + (inset if fixed == bz0 else -inset)
             else: px, pz = fixed + (inset if fixed == bx0 else -inset), u
             if pg.buffer(-5).contains(Polygon([(px-1,pz-1),(px+1,pz-1),(px+1,pz+1),(px-1,pz+1)])): _bolts.append((px, pz))
@@ -136,12 +138,18 @@ box(ST, "blue", "front angle left - return leg", 10, 15, YA - 50, YA, -135, H - 
 box(ST, "blue", "front angle right - front leg", W - 15, W + 35, YA - 5, YA, -135, H - 15)
 box(ST, "blue", "front angle right - return leg", W - 15, W - 10, YA - 50, YA, -135, H - 15)
 YP = FF + 105
+# factory rev (灯箱5): Ø10 GMS rod stubs @150 c/c (44 long, pointing inward) carrying a continuous Ø12 GMS rod round the perimeter
 for x in spaced(60, W - 60, 150):
-    cyl(ST, "pin", "帆布钉 @150", (x, YP, H - 15), (x, YP, H - 59), 6)
-    cyl(ST, "pin", "帆布钉 @150", (x, YP, -135), (x, YP, -91), 6)
+    cyl(ST, "pin", "Ø10 GMS rod stub @150", (x, YP, H - 15), (x, YP, H - 53), 5)
+    cyl(ST, "pin", "Ø10 GMS rod stub @150", (x, YP, -135), (x, YP, -97), 5)
 for z in spaced(-60, H - 90, 150):
-    cyl(ST, "pin", "帆布钉 @150", (15, YP, z), (59, YP, z), 6)
-    cyl(ST, "pin", "帆布钉 @150", (W - 15, YP, z), (W - 59, YP, z), 6)
+    cyl(ST, "pin", "Ø10 GMS rod stub @150", (15, YP, z), (53, YP, z), 5)
+    cyl(ST, "pin", "Ø10 GMS rod stub @150", (W - 15, YP, z), (W - 53, YP, z), 5)
+zt, zb, xl, xr = H - 59, -91, 59, W - 59
+cyl(ST, "rod", "Ø12 GMS rod continuous (top)", (xl, YP, zt), (xr, YP, zt), 6, 16)
+cyl(ST, "rod", "Ø12 GMS rod continuous (bottom)", (xl, YP, zb), (xr, YP, zb), 6, 16)
+cyl(ST, "rod", "Ø12 GMS rod continuous (left)", (xl, YP, zb), (xl, YP, zt), 6, 16)
+cyl(ST, "rod", "Ø12 GMS rod continuous (right)", (xr, YP, zb), (xr, YP, zt), 6, 16)
 # 帆布 F: face over the front frame, wrapped round the outer edge, back behind the return leg and hooked onto the pins
 box(FAB, "fabric", "F fabric face", -36, W + 36, YA + 1, YA + 2, -186, H + 36)
 YB = YA - 52
@@ -157,6 +165,11 @@ box(FAB, "fabric", "F to pins top", 16, W - 16, YB, YP + 6, H - 17, H - 16)
 box(FAB, "fabric", "F to pins bottom", 16, W - 16, YB, YP + 6, -134, -133)
 box(FAB, "fabric", "F to pins left", 16, 17, YB, YP + 6, -134, H - 16)
 box(FAB, "fabric", "F to pins right", W - 17, W - 16, YB, YP + 6, -134, H - 16)
+# hem wrapped round the continuous Ø12 rod
+box(FAB, "fabric", "F hem to Ø12 rod top", 59, W - 59, YP + 6, YP + 7, H - 66, H - 16)
+box(FAB, "fabric", "F hem to Ø12 rod bottom", 59, W - 59, YP + 6, YP + 7, -134, -84)
+box(FAB, "fabric", "F hem to Ø12 rod left", 16, 66, YP + 6, YP + 7, -84, H - 66)
+box(FAB, "fabric", "F hem to Ø12 rod right", W - 66, W - 16, YP + 6, YP + 7, -84, H - 66)
 
 # ---------------- existing aluminium ad frame AL02 (posts) / AL03 (rails) around the bay - for relationship only
 # per Panel 1 model: frame box N -425..75 (500 deep), fabric at N 60; steel C1 plane SP=-175 -> here y = N + 15 (B1 centre -160)
@@ -181,7 +194,7 @@ for nm, za, zb in [("AL03 rail bottom", -102.5, 2.5), ("AL03 rail top", H - 2.5,
 M = [(l, m_, n, np.column_stack((W - V[:, 0], V[:, 1], V[:, 2])), F[:, ::-1].copy()) for l, m_, n, V, F in M]
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 COL = {"exist": (90, 98, 104), "cleat": (70, 76, 82), "brace": (110, 118, 124), "red": (200, 50, 40), "green": (60, 200, 70), "blue": (20, 50, 170),
-       "pin": (220, 60, 220), "rod": (27, 107, 47), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "bolt": (120, 120, 125), "fabric": (240, 235, 225), "strap": (255, 215, 0), "alum": (75, 78, 82)}
+       "pin": (220, 60, 220), "rod": (230, 140, 30), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "bolt": (120, 120, 125), "fabric": (240, 235, 225), "strap": (255, 215, 0), "alum": (75, 78, 82)}
 doc = ezdxf.new("R2018"); doc.units = ezdxf.units.MM
 for l, c in [(EX, 8), (ST, 1), (LB, 30), (FAB, 9), ("ALUM_CLADDING", 33)]: doc.layers.add(l, color=c)
 msp = doc.modelspace()
