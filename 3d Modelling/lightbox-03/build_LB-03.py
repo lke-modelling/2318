@@ -1,7 +1,7 @@
 # Light box bay 3 (2150 x 1240) 3D - per LB-01 Rev G settings. X along width, Y towards street (+), Z up. mm.
 import json, sys, os, math, numpy as np, ezdxf
 W, H = 2150.0, 1240.0; NTL, NBL, NL = 20.0, 30.0, 150.0   # notches at LEFT for bay 3
-G = 5.0; T = 5.0
+G = 0.0; T = 5.0
 XV = 0.0; FF = -60.0; X0 = -260.0
 M = []
 BOXF = [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]]
@@ -53,8 +53,9 @@ yb = X0 + 100   # B4 centred on B1
 # B4 80x80 runs between the two vertical posts (welded to C1 faces both ends); from back: top-left -> bottom-right
 _bA, _bB = np.array([0.0, yb, 80.0]), np.array([W, yb, H - 50.0])
 rod(EX, "brace", "B4 80x80 diagonal brace, welded to posts both ends", _bA, _bB, 80, 80, hint=(0, 1, 0))
-# ---------------- red A angles (perimeter, corner at FF) + B mid angle
-def A_h(name, xa, xb, zf, inward):     # horizontal run: leg along y on member face z=zf, vertical leg into opening at y FF-5..FF
+# ================= per factory design AF-01..06 (2026-12-13) =================
+# inner 50x50x5 GMS angle frame: corner at B1 front face (y=FF), one leg in the plate plane, other leg back along the steel
+def A_h(name, xa, xb, zf, inward):
     s = 1 if inward > 0 else -1
     box(ST, "red", name + " leg-y", xa, xb, FF - 50, FF, zf, zf + s * T)
     box(ST, "red", name + " leg-z", xa, xb, FF - T, FF, zf, zf + s * 50)
@@ -62,110 +63,100 @@ def A_v(name, za, zb, xf, inward):
     s = 1 if inward > 0 else -1
     box(ST, "red", name + " leg-y", xf, xf + s * T, FF - 50, FF, za, zb)
     box(ST, "red", name + " leg-x", xf, xf + s * 50, FF - T, FF, za, zb)
-A_h("A top", NL + G, W - G, H - G, -1); A_h("A top (notch)", G, NL + G, H - NTL - G, -1)
-A_h("A bottom", NL + G, W - G, G, +1); A_h("A bottom (notch)", G, NL + G, NBL + G, +1)
-A_v("A left", NBL + G, H - NTL - G, G, +1); A_v("A right", G, H - G, W - G, -1)
-A_h("B mid angle", G + 50, W - G - 50, H / 2 - 25, +1)
-box(ST, "red", "C 50x6 flat bar (centre)", W / 2 - 25, W / 2 + 25, FF - T - 3 - 6, FF - T - 3, G + 5, H - G - 5)   # boards A-D bear 20 each side, 10 gap
-# ---------------- M LED backboard + G LED strips
-_bp = [(NL + G + T, G + T), (W - G - T, G + T), (W - G - T, H - G - T), (NL + G + T, H - G - T), (NL + G + T, H - NTL - G - T),
-       (G + T, H - NTL - G - T), (G + T, NBL + G + T), (NL + G + T, NBL + G + T)]
-# M LED board in 4 pieces A/B/C/D (as seen from back), screwed to red angles; at centre flat bar C & mid angle B: 10 gap, 20 bearing each side
+A_h("angle top", NL, W, H, -1); A_h("angle top (notch)", 0, NL, H - NTL, -1)
+A_h("angle bottom", NL, W, 0, +1); A_h("angle bottom (notch)", 0, NL, NBL, +1)
+A_v("angle left", NBL, H - NTL, 0, +1); A_v("angle right", 0, H, W, -1)
+A_v("angle notch step top", H - NTL, H, NL, +1); A_v("angle notch step bottom", 0, NBL, NL, +1)
+# 50x50x5 GMS T sections (vertical at centre, horizontal at mid-height): flange flush with angle front leg, stem pointing back
+XM, ZM = W / 2, H / 2
+box(ST, "red", "T 50x50x5 vertical flange", XM - 25, XM + 25, FF - T, FF, T, H - T)
+box(ST, "red", "T 50x50x5 vertical stem", XM - 2.5, XM + 2.5, FF - 50, FF - T, T, H - T)
+box(ST, "red", "T 50x50x5 horizontal flange", T, W - T, FF - T, FF, ZM - 25, ZM + 25)
+box(ST, "red", "T 50x50x5 horizontal stem", T, W - T, FF - 50, FF - T, ZM - 2.5, ZM + 2.5)
+# 3mm alum plate in 4 pieces, behind angle legs / T flanges, butting the T stems; M5 GMS bolt & nut
+_bp = [(NL + T, T), (W - T, T), (W - T, H - T), (NL + T, H - T), (NL + T, H - NTL - T), (T, H - NTL - T), (T, NBL + T), (NL + T, NBL + T)]
 from shapely.geometry import Polygon, box as sbox
-_full = Polygon(_bp); XM, ZM = W / 2, H / 2
-_quads = {"A": (XM + 5, 0, W, ZM - 5), "B": (0, 0, XM - 5, ZM - 5), "C": (XM + 5, ZM + 5, W, H), "D": (0, ZM + 5, XM - 5, H)}
-_screws = []
+_full = Polygon(_bp)
+_quads = {"A": (XM + 2.5, 0, W, ZM - 2.5), "B": (0, 0, XM - 2.5, ZM - 2.5), "C": (XM + 2.5, ZM + 2.5, W, H), "D": (0, ZM + 2.5, XM - 2.5, H)}
+_bolts = []
 for q, (x0, z0, x1, z1) in _quads.items():
     pg = _full.intersection(sbox(x0, z0, x1, z1)).simplify(0.01)
-    pts = list(pg.exterior.coords)[:-1]
-    plate_xz(LB, "board", f"M LED board {q} (3mm, screwed to red angles)", pts, FF - T - 3, FF - T)
-    # screws @~300 around the edge, 20 in from outer edges (on A legs), 10 in from centre edges (20 bearing)
+    plate_xz(LB, "board", f"3mm alum plate {q}", list(pg.exterior.coords)[:-1], FF - T - 3, FF - T)
     bx0, bz0, bx1, bz1 = pg.bounds
     for (ua, ub, fixed, axis) in [(bx0, bx1, bz0, "x"), (bx0, bx1, bz1, "x"), (bz0, bz1, bx0, "z"), (bz0, bz1, bx1, "z")]:
+        centre = (axis == "x" and abs(fixed - ZM) < 10) or (axis == "z" and abs(fixed - XM) < 10)
         n = max(2, math.ceil((ub - ua - 60) / 300) + 1)
         for k in range(n):
             u = ua + 30 + k * (ub - ua - 60) / (n - 1)
-            centre_edge = (axis == "x" and abs(fixed - ZM) < 10) or (axis == "z" and abs(fixed - XM) < 10)
-            inset = 10 if centre_edge else 20
+            inset = 12.5 if centre else 20
             if axis == "x": px, pz = u, fixed + (inset if fixed == bz0 else -inset)
             else: px, pz = fixed + (inset if fixed == bx0 else -inset), u
-            if pg.buffer(-5).contains(Polygon([(px-1,pz-1),(px+1,pz-1),(px+1,pz+1),(px-1,pz+1)])): _screws.append((px, pz))
-for px, pz in _screws: cyl(LB, "hinge", "screw to red angle", (px, FF - T - 3 - 2, pz), (px, FF - T - 3, pz), 4, 8)
+            if pg.buffer(-5).contains(Polygon([(px-1,pz-1),(px+1,pz-1),(px+1,pz+1),(px-1,pz+1)])): _bolts.append((px, pz))
+for px, pz in _bolts: cyl(LB, "bolt", "M5 GMS bolt & nut", (px, FF - T - 3 - 6, pz), (px, FF + 3, pz), 4, 8)
+# LED strips (not shown on factory dwg - kept on the plate face, between plate and fabric)
 z = 150.0
 while z < H - 100:
-    if abs(z - H / 2) > 60:
-        for (a, b) in [(G + 90, W / 2 - 60), (W / 2 + 60, W - G - 90)]: box(LB, "led", "G LED strip", a, b, FF - T, FF - T + 14, z - 7, z + 7)
+    if abs(z - ZM) > 60:
+        for (a, b) in [(90, XM - 60), (XM + 60, W - 90)]: box(LB, "led", "G LED strip", a, b, FF - T, FF - T + 14, z - 7, z + 7)
     z += 150
-# ---------------- H doors (3mm, flush with B1 back face), hinges, locks
-for nm, a, b, hx in [("H door A (left hinge)", G + 10, W / 2 - 2.5, G + 10), ("H door B (right hinge)", W / 2 + 2.5, W - G - 10, W - G - 10)]:
-    if a < NL:   # door A cut at both corners to clear the 掌板 (150x20 top / 150x30 bottom, +5 clearance)
-        CX, CT, CB = NL + 5, NTL + 5, NBL + 5
-        plate_xz(LB, "door", nm + " (corners cut for 掌板)", [(a, CB), (CX, CB), (CX, 0), (b, 0), (b, H), (CX, H), (CX, H - CT), (a, H - CT)], X0, X0 + 3)
-    else:
-        box(LB, "door", nm, a, b, X0, X0 + 3, 0, H)
-    for zz in (180, H - 180): cyl(LB, "hinge", "J hinge", (hx, X0 - 8, zz - 40), (hx, X0 - 8, zz + 40), 8)
-    lx = b - 40 if hx < W / 2 else a + 40
-    cyl(LB, "hinge", "K lock", (lx, X0 - 15, H / 2), (lx, X0 + 3, H / 2), 12)
-# ---------------- front set N / P / E @300, S rod continuous, fabric
-def positions(L, lo, hi):
-    n = math.ceil((hi - lo) / 300); return [lo + k * (hi - lo) / n for k in range(n + 1)]
-def edge_set(edge, u):
-    # profile in (y, d): d = distance outward from member face (positive into member side)
-    if edge in ("top", "left", "right"):
-        parts = [("N", "green", -60, -10, -5, 0), ("P", "blue", -35, 15, -10, -5), ("P", "blue", 10, 15, -10, 40), ("E", "pin", -4, -1, -30, -10)]
-    else:
-        parts = [("N", "green", -60, -10, -5, 0), ("N", "green", -15, -10, 0, 50), ("P", "blue", -35, 15, 50, 55), ("P", "blue", 10, 15, 50, 105), ("E", "pin", -4, -1, 30, 50)]
-    for tag, mat, y0, y1, d0, d1 in parts:
-        if tag == "P": continue      # Rev H: P runs continuous (drawn below)
-        lay = ST if tag != "E" else LB
-        half = 25 if tag != "E" else 3
-        if edge == "top": box(lay, mat, f"{tag} @300", u - half, u + half, y0, y1, H + d0, H + d1)
-        if edge == "bottom": box(lay, mat, f"{tag} @300", u - half, u + half, y0, y1, -d1, -d0)
-        if edge == "left": box(lay, mat, f"{tag} @300", -d1, -d0, y0, y1, u - half, u + half)
-        if edge == "right": box(lay, mat, f"{tag} @300", W + d0, W + d1, y0, y1, u - half, u + half)
-for u in positions(W, G + 50, W - G - 50): edge_set("top", u); edge_set("bottom", u)
-for u in positions(H, G + 50, H - G - 50)[1:-1]: edge_set("left", u); edge_set("right", u)
-# Rev H: P (blue 50x50x5 angle) continuous around the full perimeter
-PT = [(-35, 15, -10, -5), (10, 15, -10, 40)]; PB = [(-35, 15, 50, 55), (10, 15, 50, 105)]
-xa, xb = G, W - G
-for y0, y1, d0, d1 in PT:
-    box(ST, "blue", "P continuous top", xa, xb, y0, y1, H + d0, H + d1)
-for y0, y1, d0, d1 in PB:
-    box(ST, "blue", "P continuous bottom", xa, xb, y0, y1, -d1, -d0)
-for y0, y1, d0, d1 in PT:
-    box(ST, "blue", "P continuous left", -d1, -d0, y0, y1, G, H - G)
-    box(ST, "blue", "P continuous right", W + d0, W + d1, y0, y1, G, H - G)
-# Rev J: 3M fabric F wraps round P (blue) angle on all 4 edges; hem with S rod sits inside the angle; plastic strap hooks hem to pin E
-# profile drawn for the BOTTOM edge in (y, z); other edges mapped: top z'=H-60-z, left x=60+z, right x=W-60-z
-def m_edge(edge, y, z, u):
-    if edge == "bottom": return (u, y, z)
-    if edge == "top": return (u, y, H - 60 - z)
-    if edge == "left": return (60 + z, y, u)
-    return (W - 60 - z, y, u)
-def ebox(edge, layer, mat, name, ya, yb, za, zb, ua, ub):
-    p = [m_edge(edge, y, z, u) for y in (ya, yb) for z in (za, zb) for u in (ua, ub)]
-    xs, yy, zs = zip(*p); box(layer, mat, name, min(xs), max(xs), min(yy), max(yy), min(zs), max(zs))
-YF = 16.0                                   # fabric face just in front of P vertical leg (y 10..15)
-FW = [(8, YF + 1, -108, -107, "wrap under P leg tip"), (8, 9, -107, -57, "behind P leg"), (-30, 9, -57, -56, "return inside angle")]
-box(FAB, "fabric", "F 3M fabric face", -46, W + 46, YF, YF + 1, -107, H + 47)
-for edge, (ua, ub) in [("bottom", (-46, W + 46)), ("top", (-46, W + 46)), ("left", (-107, H + 47)), ("right", (-107, H + 47))]:
-    for ya, yb, za, zb, nm in FW:
-        if edge != "bottom" and nm.startswith("return"): ya = -8    # top/sides: N flat bar sits on P, fabric return stops at N
-        ebox(edge, FAB, "fabric", f"F {nm} ({edge})", ya, yb, za, zb, ua, ub)
-    us = positions(W, G + 50, W - G - 50) if edge in ("bottom", "top") else positions(H, G + 50, H - G - 50)[1:-1]
-    hint = (1, 0, 0) if edge in ("bottom", "top") else (0, 0, 1)
-    # strap: fabric end -> round back edge of P -> sideways round the green N piece -> hooks pin E
-    if edge == "bottom": path = [(-30, -58, 0), (-39, -58, 0), (-39, -47, 0), (-22, -46, 34), (-7, -44, 34), (-3, -42, 0)]
-    else: path = [(-8, -57, 0), (-14, -57, 34), (-39, -57, 34), (-39, -47, 34), (-8, -45, 34), (-3, -40, 0)]
-    for u in us:
-        for (y0, z0, d0), (y1, z1, d1) in zip(path, path[1:]):
-            rod(FAB, "strap", "plastic strap round N to pin E", m_edge(edge, y0, z0, u + d0), m_edge(edge, y1, z1, u + d1), 12, 2, hint)
-# S 15mm rod: kept at original position (continuous loop, Rev G/H)
-ys = -2.5; zt, zb_, xl, xr = H - 37.5, -22.5, 37.5, W - 37.5
-cyl(LB, "rod", "S 15mm rod top", (xl, ys, zt), (xr, ys, zt), 7.5)
-cyl(LB, "rod", "S 15mm rod bottom", (xl, ys, zb_), (xr, ys, zb_), 7.5)
-cyl(LB, "rod", "S 15mm rod left", (xl, ys, zb_), (xl, ys, zt), 7.5)
-cyl(LB, "rod", "S 15mm rod right", (xr, ys, zb_), (xr, ys, zt), 7.5)
+# ---------------- 3mm alum access panel: 2 leaves (pan, 30 return), 3 gap centre / edges, S.S. piano hinge at outer edges, magnetic locks
+def pan_leaf(name, pts):
+    plate_xz(LB, "door", name, pts, X0, X0 + 3)
+    P = Polygon(pts); sg = 1 if P.exterior.is_ccw else -1
+    for i in range(len(pts)):
+        (xa, za), (xb, zb) = pts[i], pts[(i + 1) % len(pts)]
+        nx, nz = (-(zb - za), xb - xa); L = math.hypot(nx, nz); nx, nz = sg * nx / L * 3, sg * nz / L * 3   # inward normal x3
+        box(LB, "door", name + " return", min(xa, xb, xa + nx), max(xa, xb, xa + nx), X0, X0 + 30, min(za, zb, za + nz), max(za, zb, za + nz))
+CX, CT, CB = NL + 3, NTL + 3, NBL + 3
+pan_leaf("access panel leaf (notch side, corners cut)", [(5, CB), (CX, CB), (CX, 3), (XM - 1.5, 3), (XM - 1.5, H - 3), (CX, H - 3), (CX, H - CT), (5, H - CT)])
+pan_leaf("access panel leaf", [(XM + 1.5, 3), (W - 5, 3), (W - 5, H - 3), (XM + 1.5, H - 3)])
+cyl(LB, "hinge", "S.S. piano hinge", (5, X0 - 4, CB), (5, X0 - 4, H - CT), 5)
+cyl(LB, "hinge", "S.S. piano hinge", (W - 5, X0 - 4, 3), (W - 5, X0 - 4, H - 3), 5)
+for zz in (H - 3 - 25, 3 + 5):
+    box(LB, "hinge", "magnetic lock", XM - 55, XM - 8, X0 + 3, X0 + 23, zz, zz + 20)
+    box(LB, "hinge", "magnetic lock", XM + 8, XM + 55, X0 + 3, X0 + 23, zz, zz + 20)
+# ---------------- 50x10 GMS flat @300 c/c + front 50x50x5 GMS angle frame (130 in front of B1 face) + 帆布钉 @150 c/c
+D = 130.0; YA = FF + D      # front face of front angle frame
+def spaced(lo, hi, pitch):
+    n = max(1, round((hi - lo) / pitch)); return [lo + k * (hi - lo) / n for k in range(n + 1)]
+for x in spaced(-35 + 205, W + 35 - 205, 300):
+    box(ST, "green", "50x10 GMS flat (top)", x - 25, x + 25, FF, YA - 5, H - 10, H)
+    box(ST, "green", "50x10 GMS flat (bottom, cranked)", x - 25, x + 25, FF, YA - 50, 0, 10)
+    box(ST, "green", "50x10 GMS flat (bottom, cranked)", x - 25, x + 25, YA - 60, YA - 50, -185, 10)
+for z in spaced(NBL + 140, H - NTL - 140, 300):
+    box(ST, "green", "50x10 GMS flat (left)", 0, 10, FF, YA - 5, z - 25, z + 25)
+    box(ST, "green", "50x10 GMS flat (right)", W - 10, W, FF, YA - 5, z - 25, z + 25)
+# front angles: top / sides corner 15 inside opening, front leg to 35 outside; bottom dropped (return leg at -135, front leg to -185)
+box(ST, "blue", "front angle top - front leg", -35, W + 35, YA - 5, YA, H - 15, H + 35)
+box(ST, "blue", "front angle top - return leg", 15, W - 15, YA - 50, YA, H - 15, H - 10)
+box(ST, "blue", "front angle bottom - front leg", -35, W + 35, YA - 5, YA, -185, -135)
+box(ST, "blue", "front angle bottom - return leg", 15, W - 15, YA - 50, YA, -140, -135)
+box(ST, "blue", "front angle left - front leg", -35, 15, YA - 5, YA, -135, H - 15)
+box(ST, "blue", "front angle left - return leg", 10, 15, YA - 50, YA, -135, H - 15)
+box(ST, "blue", "front angle right - front leg", W - 15, W + 35, YA - 5, YA, -135, H - 15)
+box(ST, "blue", "front angle right - return leg", W - 15, W - 10, YA - 50, YA, -135, H - 15)
+YP = FF + 105
+for x in spaced(60, W - 60, 150):
+    cyl(ST, "pin", "帆布钉 @150", (x, YP, H - 15), (x, YP, H - 59), 6)
+    cyl(ST, "pin", "帆布钉 @150", (x, YP, -135), (x, YP, -91), 6)
+for z in spaced(-60, H - 90, 150):
+    cyl(ST, "pin", "帆布钉 @150", (15, YP, z), (59, YP, z), 6)
+    cyl(ST, "pin", "帆布钉 @150", (W - 15, YP, z), (W - 59, YP, z), 6)
+# 帆布 F: face over the front frame, wrapped round the outer edge, back behind the return leg and hooked onto the pins
+box(FAB, "fabric", "F fabric face", -36, W + 36, YA + 1, YA + 2, -186, H + 36)
+YB = YA - 52
+box(FAB, "fabric", "F wrap top", -36, W + 36, YB, YA + 2, H + 35, H + 36)
+box(FAB, "fabric", "F wrap bottom", -36, W + 36, YB, YA + 2, -186, -185)
+box(FAB, "fabric", "F wrap left", -36, -35, YB, YA + 2, -186, H + 36)
+box(FAB, "fabric", "F wrap right", W + 35, W + 36, YB, YA + 2, -186, H + 36)
+box(FAB, "fabric", "F back run top", 16, W - 16, YB, YB + 1, H - 16, H + 36)
+box(FAB, "fabric", "F back run bottom", 16, W - 16, YB, YB + 1, -186, -134)
+box(FAB, "fabric", "F back run left", -36, 16, YB, YB + 1, -134, H - 16)
+box(FAB, "fabric", "F back run right", W - 16, W + 36, YB, YB + 1, -134, H - 16)
+box(FAB, "fabric", "F to pins top", 16, W - 16, YB, YP + 6, H - 17, H - 16)
+box(FAB, "fabric", "F to pins bottom", 16, W - 16, YB, YP + 6, -134, -133)
+box(FAB, "fabric", "F to pins left", 16, 17, YB, YP + 6, -134, H - 16)
+box(FAB, "fabric", "F to pins right", W - 17, W - 16, YB, YP + 6, -134, H - 16)
 
 # ---------------- existing aluminium ad frame AL02 (posts) / AL03 (rails) around the bay - for relationship only
 # per Panel 1 model: frame box N -425..75 (500 deep), fabric at N 60; steel C1 plane SP=-175 -> here y = N + 15 (B1 centre -160)
@@ -190,7 +181,7 @@ for nm, za, zb in [("AL03 rail bottom", -102.5, 2.5), ("AL03 rail top", H - 2.5,
 M = [(l, m_, n, np.column_stack((W - V[:, 0], V[:, 1], V[:, 2])), F[:, ::-1].copy()) for l, m_, n, V, F in M]
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 COL = {"exist": (90, 98, 104), "cleat": (70, 76, 82), "brace": (110, 118, 124), "red": (200, 50, 40), "green": (60, 200, 70), "blue": (20, 50, 170),
-       "pin": (220, 60, 220), "rod": (27, 107, 47), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "fabric": (240, 235, 225), "strap": (255, 215, 0), "alum": (75, 78, 82)}
+       "pin": (220, 60, 220), "rod": (27, 107, 47), "board": (239, 230, 220), "led": (20, 70, 255), "door": (240, 127, 0), "hinge": (180, 180, 180), "bolt": (120, 120, 125), "fabric": (240, 235, 225), "strap": (255, 215, 0), "alum": (75, 78, 82)}
 doc = ezdxf.new("R2018"); doc.units = ezdxf.units.MM
 for l, c in [(EX, 8), (ST, 1), (LB, 30), (FAB, 9), ("ALUM_CLADDING", 33)]: doc.layers.add(l, color=c)
 msp = doc.modelspace()
